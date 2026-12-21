@@ -1,6 +1,6 @@
 "use client";
 
-import { getImageProps } from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDownIcon, PauseIcon, PlayIcon } from "./Icons";
@@ -16,13 +16,13 @@ type Slide = {
   lines: string[];
   cta: string;
   href: string;
-  mobile: { src: string; width: number; height: number };
-  desktop: { src: string; width: number; height: number };
+  image: { src: string; width: number; height: number };
+  /** object-position per layout, keeps the phone in frame when the photo is cropped. */
+  focus: { mobile: string; desktop: string };
+  /** Colour the photo fades into behind the copy on phones. */
+  backdrop: string;
   tone: { mobile: Tone; desktop: Tone };
 };
-
-const m = (n: number, width = 1125, height = 1650) => ({ src: `/images/${n}.jpeg`, width, height });
-const d = (n: number) => ({ src: `/images/${n}.jpeg`, width: 2880, height: 1080 });
 
 const slides: Slide[] = [
   {
@@ -31,18 +31,9 @@ const slides: Slide[] = [
     lines: ["Aramid fibre cases, woven thread by thread.", "Light in the hand, strong where it counts."],
     cta: "Shop aramid",
     href: "/collections/aramid",
-    mobile: m(10001),
-    desktop: d(10007),
-    tone: { mobile: "dark", desktop: "dark" },
-  },
-  {
-    id: "festive",
-    title: "Gift something woven",
-    lines: ["Festive patterns for the season,", "wrapped and ready to give."],
-    cta: "Shop gifts",
-    href: "/#best-sellers",
-    mobile: m(10002),
-    desktop: d(10006),
+    image: { src: "/images/10011.png", width: 2576, height: 1449 },
+    focus: { mobile: "30% center", desktop: "center top" },
+    backdrop: "#040305",
     tone: { mobile: "light", desktop: "light" },
   },
   {
@@ -51,9 +42,10 @@ const slides: Slide[] = [
     lines: ["Slim cases cut for iPhone 16", "through iPhone 18 Pro Max."],
     cta: "Shop now",
     href: "/shop",
-    mobile: m(10003),
-    desktop: d(10009),
-    tone: { mobile: "dark", desktop: "dark" },
+    image: { src: "/images/10012.png", width: 2576, height: 1449 },
+    focus: { mobile: "center", desktop: "center 72%" },
+    backdrop: "#3d2022",
+    tone: { mobile: "light", desktop: "light" },
   },
   {
     id: "precision",
@@ -61,19 +53,10 @@ const slides: Slide[] = [
     lines: ["Raised edges guard the camera,", "cut to fit your iPhone exactly."],
     cta: "Order now",
     href: "/shop",
-    mobile: m(10004),
-    desktop: d(10010),
-    tone: { mobile: "dark", desktop: "light" },
-  },
-  {
-    id: "magsafe",
-    title: "Snaps on with MagSafe",
-    lines: ["Wallets, stands and grips", "that click into place."],
-    cta: "Shop MagSafe",
-    href: "/collections/clear",
-    mobile: m(10005, 1053, 1404),
-    desktop: d(10008),
-    tone: { mobile: "dark", desktop: "dark" },
+    image: { src: "/images/10013.png", width: 2752, height: 1536 },
+    focus: { mobile: "center", desktop: "center 40%" },
+    backdrop: "#451203",
+    tone: { mobile: "light", desktop: "light" },
   },
 ];
 
@@ -323,24 +306,29 @@ export function Hero() {
   );
 }
 
-/** One <picture>: the tall photo on phones, the wide one from 1024px up. */
+/** One wide photo for every screen; phones show a tall crop of it. */
 function SlideImage({ slide, eager }: { slide: Slide; eager: boolean }) {
-  const common = { alt: "", sizes: "100vw" };
-  const {
-    props: { srcSet: desktopSrcSet },
-  } = getImageProps({ ...common, ...slide.desktop });
-  const { props: mobile } = getImageProps({
-    ...common,
-    ...slide.mobile,
-    loading: eager ? "eager" : "lazy",
-    fetchPriority: eager ? "high" : "auto",
-  });
-
   return (
-    <picture className={styles.picture}>
-      <source media="(min-width: 1024px)" srcSet={desktopSrcSet} sizes="100vw" />
-      {/* eslint-disable-next-line jsx-a11y/alt-text -- alt="" comes from getImageProps */}
-      <img {...mobile} className={styles.image} draggable={false} />
-    </picture>
+    <div
+      className={styles.picture}
+      style={
+        {
+          "--backdrop": slide.backdrop,
+          "--focus-mobile": slide.focus.mobile,
+          "--focus-desktop": slide.focus.desktop,
+        } as React.CSSProperties
+      }
+    >
+      <Image
+        {...slide.image}
+        alt=""
+        // On phones the photo is cropped from the sides, so it draws wider than the screen.
+        sizes="(min-width: 1024px) 100vw, 210vw"
+        loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : "auto"}
+        className={styles.image}
+        draggable={false}
+      />
+    </div>
   );
 }

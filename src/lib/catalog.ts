@@ -1,7 +1,6 @@
 /**
- * Sample catalogue. Names, prices and colours are placeholders: replace
- * them with real products, or load them from your backend / CMS and keep
- * the same shapes.
+ * Store catalogue. The products are real; their PRICES are placeholders
+ * (search for "TODO price"). Categories and collections are still samples.
  */
 
 /* ---------- iPhone models ---------- */
@@ -45,6 +44,8 @@ export type Finish = {
   base: string;
   /** Second colour: the bands, the weave thread, the stitching. */
   tone: string;
+  /** Photos of this colour, inside /public. The first one is the card photo. */
+  photos?: string[];
 };
 
 const f = (pattern: Pattern, name: string, base: string, tone: string): Finish => ({
@@ -276,128 +277,97 @@ export type Product = {
   price: number;
   isNew?: boolean;
   finishes: Finish[];
-  /**
-   * Optional product photo, e.g. "/products/banded-onyx.jpg" inside /public.
-   * When set, the card shows the photo instead of the drawn case.
-   */
-  image?: string;
-  /** Photos for the product page gallery, inside /public. */
+  /** Photos shared by every colour, shown after the colour's own photos. */
   gallery?: string[];
   /** Product page description. Falls back to the collection's text below. */
   description?: string;
+  /** Specification rows. Falls back to the collection's sample rows below. */
+  specs?: [string, string][];
+  /** Device ids (see `brands`) this case is made for. Leave out for all of them. */
+  devices?: string[];
+  /** Builds to choose from. Leave out when the case comes in one build. */
+  caseTypes?: CaseType[];
   /** Set to true to show "Sold out" and switch off the add-to-cart button. */
   soldOut?: boolean;
 };
 
+/** A real product colour: a plain swatch plus its photos in /public/products. */
+const photographed = (name: string, base: string, photos: string[]): Finish => ({
+  ...f("matte", name, base, base),
+  photos: photos.map((file) => `/products/${file}.jpg`),
+});
+
 export const products: Product[] = [
   {
-    id: "banded",
-    name: "Banded",
-    collection: "banded",
-    material: "Stone-finish shell",
-    price: 2450,
-    isNew: true,
-    finishes: [
-      f("banded", "Onyx", "#2A2C2D", "#ECECE7"),
-      f("banded", "Sardonyx", "#6B2531", "#EBDAD3"),
-      f("banded", "Bone", "#E3E1DA", "#5F6263"),
-      f("banded", "Glacier", "#9DB2BE", "#F2F6F7"),
-      f("banded", "Moss", "#3F4B3D", "#D2D7C6"),
-    ],
-  },
-  {
-    id: "aramid-weave",
-    name: "Aramid Weave",
-    collection: "aramid",
-    material: "Aramid fibre",
-    price: 3200,
-    finishes: [
-      f("weave", "Black", "#1E1F20", "#5A5E60"),
-      f("weave", "Ink", "#1F2836", "#5B6E88"),
-      f("weave", "Forest", "#1E2A23", "#557060"),
-    ],
-  },
-  {
-    id: "saddle",
-    name: "Saddle",
-    collection: "leather",
-    material: "Full-grain leather",
-    price: 2900,
-    finishes: [
-      f("leather", "Tan", "#9C6B44", "#EBD4BA"),
-      f("leather", "Espresso", "#3E2B23", "#B3927C"),
-      f("leather", "Burgundy", "#5C202A", "#D6ADAD"),
-      f("leather", "Black", "#232425", "#8D9192"),
-    ],
-  },
-  {
-    id: "frost-clear",
-    name: "Frost Clear",
-    collection: "clear",
-    material: "Clear shell, MagSafe ring",
-    price: 1450,
-    finishes: [
-      f("clear", "On glacier", "#A9BCC7", "#FFFFFF"),
-      f("clear", "On silver", "#CDD0D2", "#FFFFFF"),
-      f("clear", "On burgundy", "#6B2531", "#FFFFFF"),
-      f("clear", "On black", "#2B2D2F", "#FFFFFF"),
-    ],
-  },
-  {
-    id: "strata",
-    name: "Strata",
-    collection: "banded",
-    material: "Stone-finish shell",
-    price: 2650,
-    isNew: true,
-    finishes: [
-      f("banded", "Jade", "#2E5148", "#E2ECDD"),
-      f("banded", "Lapis", "#213257", "#DEE6F3"),
-      f("banded", "Rose quartz", "#D8B5AD", "#FFF8F4"),
-    ],
-  },
-  {
-    id: "slate",
-    name: "Slate",
+    id: "fldesign-case",
+    name: "FLDESIGN Case",
     collection: "everyday",
-    material: "Soft-touch matte shell",
-    price: 1250,
-    finishes: [
-      f("matte", "Bone", "#E3E1DA", "#5F6263"),
-      f("matte", "Onyx", "#2F3132", "#8D9192"),
-      f("matte", "Glacier", "#9DB2BE", "#F2F6F7"),
-      f("matte", "Moss", "#4A5747", "#D2D7C6"),
-      f("matte", "Sardonyx", "#6B2531", "#EBDAD3"),
+    material: "Frosted white, circuit-style graphics",
+    price: 1450, // TODO price: placeholder, set the real one
+    isNew: true,
+    devices: ["iphone-18-pro"],
+    description:
+      "A frosted white case with raised, circuit-style details and a bold colour ring on the back. Textured sides help with grip.",
+    specs: [
+      ["Colours", "Blue, Orange"],
+      ["Finish", "Frosted white"],
+      ["Sides", "Textured grip"],
+      ["Compatibility", "iPhone 18 Pro"],
     ],
+    finishes: [
+      photographed("Blue", "#0A3FB0", [
+        "fldesign/blue-1",
+        "fldesign/blue-2",
+        "fldesign/blue-3",
+        "fldesign/blue-4",
+        "fldesign/blue-5",
+        "fldesign/blue-6",
+        "fldesign/blue-7",
+      ]),
+      photographed("Orange", "#EA4B2C", [
+        "fldesign/orange-1",
+        "fldesign/orange-2",
+        "fldesign/orange-3",
+        "fldesign/orange-4",
+        "fldesign/orange-5",
+        "fldesign/orange-6",
+        "fldesign/orange-7",
+      ]),
+    ],
+    gallery: ["/products/fldesign/side.jpg"],
   },
   {
-    id: "aramid-tint",
-    name: "Aramid Tint",
-    collection: "aramid",
-    material: "Aramid fibre, coloured thread",
-    price: 3450,
-    finishes: [
-      f("weave", "Ember", "#201C1C", "#9A3B45"),
-      f("weave", "Brass", "#1F1E1B", "#A98A4E"),
-      f("weave", "Glacier", "#1C2023", "#7FA0B3"),
+    id: "peakzooc-zero",
+    name: "PEAKZOOC Zero Series",
+    collection: "clear",
+    material: "Ultra-thin MagSafe case, aluminium lens frame",
+    price: 1450, // TODO price: placeholder, set the real one
+    isNew: true,
+    devices: ["iphone-18-pro-max", "iphone-18-pro", "iphone-17-pro-max", "iphone-17-pro"],
+    description:
+      "An ultra-thin MagSafe case that keeps your iPhone close to its original feel. About 27g, with built-in N54 magnets and an aluminium alloy frame around the camera.",
+    specs: [
+      ["Material", "TPU, PC and aluminium alloy"],
+      ["Weight", "About 27g"],
+      ["Frame", "About 1.1mm"],
+      ["Back", "About 1.2mm"],
+      ["Magnets", "N54"],
+      ["Finish", "PU EasyClean coating"],
+      ["Compatibility", "iPhone 17 Pro, 17 Pro Max, 18 Pro, 18 Pro Max"],
     ],
-  },
-  {
-    id: "stitch",
-    name: "Stitch",
-    collection: "leather",
-    material: "Leather, contrast stitching",
-    price: 3100,
     finishes: [
-      f("leather", "Moss", "#49553F", "#E6E2CF"),
-      f("leather", "Bone", "#DDD6C8", "#3A3D3E"),
-      f("leather", "Ink", "#232F47", "#D9DEE8"),
+      photographed("White", "#D4D4D4", ["zero/white"]),
+      photographed("Black", "#2B2A2F", ["zero/black"]),
+      photographed("Cherry", "#6E4A55", ["zero/cherry", "zero/cherry-2"]),
+    ],
+    gallery: [
+      "/products/zero/less-case.jpg",
+      "/products/zero/camera-frame.jpg",
+      "/products/zero/weight.jpg",
+      "/products/zero/specs.jpg",
     ],
   },
 ];
-
-/** Finishes offered in the hero picker: the signature Banded case. */
-export const heroProduct = products[0];
 
 export function fromPrice(collection: CollectionId): number {
   return Math.min(...products.filter((p) => p.collection === collection).map((p) => p.price));
@@ -453,13 +423,6 @@ export type CaseType = {
   extra: number;
 };
 
-/** Sample case builds and surcharges. Adjust to the real range. */
-export const caseTypes: CaseType[] = [
-  { id: "slim", name: "Slim Case", note: "Thin and light for everyday carry.", extra: 0 },
-  { id: "impact", name: "Impact Case", note: "Raised edges and cushioned corners.", extra: 500 },
-  { id: "impact-magsafe", name: "Impact Case with MagSafe", note: "Impact build with a magnet ring.", extra: 900 },
-];
-
 /** Spec rows for the product page. SAMPLE values: check each one. */
 const collectionSpecs: Record<CollectionId, [string, string][]> = {
   banded: [
@@ -490,6 +453,7 @@ const collectionSpecs: Record<CollectionId, [string, string][]> = {
 };
 
 export function productSpecs(product: Product): [string, string][] {
+  if (product.specs) return product.specs;
   return [
     ...collectionSpecs[product.collection],
     ["Wireless charging", "Supported"],
@@ -513,19 +477,13 @@ export function productDescription(product: Product): string {
   return product.description ?? collectionDescriptions[product.collection];
 }
 
-/** Sample photos for the gallery while products have no shoot of their own. */
-const sampleGallery = [
-  "/images/10001.jpeg",
-  "/images/10002.jpeg",
-  "/images/10003.jpeg",
-  "/images/10004.jpeg",
-  "/images/10005.jpeg",
-];
-
-export function productGallery(product: Product): string[] {
-  if (product.gallery?.length) return product.gallery;
-  const start = products.indexOf(product) % sampleGallery.length;
-  return [0, 1, 2].map((i) => sampleGallery[(start + i) % sampleGallery.length]);
+/** Brands and models this product is made for, for the device picker. */
+export function productBrands(product: Product): Brand[] {
+  const ids = product.devices;
+  if (!ids) return brands;
+  return brands
+    .map((b) => ({ ...b, devices: b.devices.filter((d) => ids.includes(d.id)) }))
+    .filter((b) => b.devices.length > 0);
 }
 
 export function getProduct(id: string): Product | undefined {

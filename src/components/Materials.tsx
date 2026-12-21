@@ -13,10 +13,10 @@ import styles from "./Materials.module.css";
  * the product shown on the card at the bottom.
  */
 const reels = [
-  { id: "reel-1", src: "/videos/1.mp4", poster: "/images/10001.jpeg", productId: "banded" },
-  { id: "reel-2", src: "/videos/2.mp4", poster: "/images/10002.jpeg", productId: "aramid-weave" },
-  { id: "reel-3", src: "/videos/3.mp4", poster: "/images/10003.jpeg", productId: "saddle" },
-  { id: "reel-4", src: "/videos/4.mp4", poster: "/images/10004.jpeg", productId: "frost-clear" },
+  { id: "reel-1", src: "/videos/1.mp4", poster: "/images/10001.jpeg", productId: "fldesign-case" },
+  { id: "reel-2", src: "/videos/2.mp4", poster: "/images/10002.jpeg", productId: "peakzooc-zero" },
+  { id: "reel-3", src: "/videos/3.mp4", poster: "/images/10003.jpeg", productId: "fldesign-case" },
+  { id: "reel-4", src: "/videos/4.mp4", poster: "/images/10004.jpeg", productId: "peakzooc-zero" },
 ].map((reel) => ({ ...reel, product: products.find((p) => p.id === reel.productId)! }));
 
 function clock(seconds: number) {

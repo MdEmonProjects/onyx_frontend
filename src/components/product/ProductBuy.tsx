@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { brands, caseTypes, taka, type Finish, type Product } from "@/lib/catalog";
+import { taka, type Brand, type Finish, type Product } from "@/lib/catalog";
 import { site } from "@/lib/site";
 import { CaseArt } from "../CaseArt";
 import { useCart } from "../CartProvider";
@@ -48,20 +48,20 @@ function CaseTypeGlyph({ id }: { id: string }) {
 
 type Props = {
   product: Product;
-  photos: string[];
+  brands: Brand[];
   description: string;
   specs: [string, string][];
 };
 
-export function ProductBuy({ product, photos, description, specs }: Props) {
+export function ProductBuy({ product, brands, description, specs }: Props) {
   const { add } = useCart();
   const { reviews, average } = useReviews();
 
   const [finish, setFinish] = useState(product.finishes[0]);
   const [brandId, setBrandId] = useState(brands[0].id);
-  // Pre-selected: the first brand's first model (Apple, iPhone 18 Pro Max).
+  // Pre-selected: the first model this case is made for.
   const [deviceId, setDeviceId] = useState(brands[0].devices[0]?.id ?? "");
-  const [caseTypeId, setCaseTypeId] = useState(caseTypes[0].id);
+  const [caseTypeId, setCaseTypeId] = useState(product.caseTypes?.[0]?.id);
   const [slide, setSlide] = useState(0);
   const [needDevice, setNeedDevice] = useState(false);
   const [added, setAdded] = useState(false);
@@ -72,12 +72,16 @@ export function ProductBuy({ product, photos, description, specs }: Props) {
 
   const brand = brands.find((b) => b.id === brandId) ?? brands[0];
   const device = brand.devices.find((d) => d.id === deviceId);
-  const caseType = caseTypes.find((c) => c.id === caseTypeId) ?? caseTypes[0];
-  const unitPrice = product.price + caseType.extra;
+  const caseType = product.caseTypes?.find((c) => c.id === caseTypeId);
+  const unitPrice = product.price + (caseType?.extra ?? 0);
   const deviceMissing = needDevice && !device;
 
-  // Slide 0 is the drawn case in the chosen colour; the rest are photos.
-  const slides = useMemo(() => [null, ...photos], [photos]);
+  // The chosen colour's photos, then the shared ones. null = the drawn case,
+  // used while a colour has no photos of its own.
+  const slides = useMemo(
+    () => [...(finish.photos?.length ? finish.photos : [null]), ...(product.gallery ?? [])],
+    [finish, product.gallery],
+  );
 
   /* The gallery is a native scroll-snap strip, so swiping works on touch. */
   const goTo = (index: number) => {
@@ -127,7 +131,7 @@ export function ProductBuy({ product, photos, description, specs }: Props) {
       document.getElementById("device-model")?.focus();
       return;
     }
-    add({ productId: product.id, finishId: finish.id, modelId: device.id, caseTypeId: caseType.id });
+    add({ productId: product.id, finishId: finish.id, modelId: device.id, caseTypeId: caseType?.id });
     setAdded(true);
   };
 
@@ -153,7 +157,7 @@ export function ProductBuy({ product, photos, description, specs }: Props) {
                 type="button"
                 className={styles.thumb}
                 aria-current={i === slide}
-                aria-label={i === 0 ? `Show the ${finish.name} case` : `Show photo ${i}`}
+                aria-label={`Show photo ${i + 1}`}
                 onClick={() => goTo(i)}
               >
                 {src ? (
@@ -178,9 +182,9 @@ export function ProductBuy({ product, photos, description, specs }: Props) {
                   {src ? (
                     <Image
                       src={src}
-                      alt={`${product.name} photo ${i}`}
+                      alt={`${product.name} in ${finish.name}, photo ${i + 1}`}
                       fill
-                      loading={i === 1 ? "eager" : "lazy"}
+                      loading={i === 0 ? "eager" : "lazy"}
                       sizes="(max-width: 960px) 100vw, 55vw"
                       className={styles.photo}
                     />
@@ -198,7 +202,7 @@ export function ProductBuy({ product, photos, description, specs }: Props) {
 
             {product.isNew && <span className={styles.tag}>New</span>}
 
-            {/* Names the colour of the drawn case; the photos keep their own colours. */}
+            {/* Names the chosen colour on its main picture. */}
             {slide === 0 && (
               <span className={styles.chip}>
                 <span className={styles.chipDot} style={{ background: swatch(finish) }} />
@@ -252,7 +256,7 @@ export function ProductBuy({ product, photos, description, specs }: Props) {
                 <p className={styles.material}>{product.material}</p>
                 <p className={styles.price}>
                   {taka(unitPrice)}
-                  {caseType.extra > 0 && <span className={styles.priceNote}>with {caseType.name}</span>}
+                  {caseType && caseType.extra > 0 && <span className={styles.priceNote}>with {caseType.name}</span>}
                 </p>
                 <p className={styles.stock}>
                   {product.soldOut ? <strong data-out="true">Sold out</strong> : <strong>In stock</strong>}{" "}
@@ -263,6 +267,7 @@ export function ProductBuy({ product, photos, description, specs }: Props) {
               {/* Brand, then model */}
               <div>
                 <DevicePicker
+                  brands={brands}
                   id="device-model"
                   errorId="device-error"
                   brandId={brandId}
@@ -285,28 +290,30 @@ export function ProductBuy({ product, photos, description, specs }: Props) {
 
           {/* Options + add to cart */}
           <section className={`${styles.card} ${styles.cardBody}`} aria-label="Options">
-            <fieldset>
-              <legend className={styles.label}>Case type</legend>
-              <div className={styles.types}>
-                {caseTypes.map((type) => (
-                  <label key={type.id} className={styles.type}>
-                    <input
-                      type="radio"
-                      name="case-type"
-                      className="srOnly"
-                      checked={type.id === caseTypeId}
-                      onChange={() => setCaseTypeId(type.id)}
-                    />
-                    <span className={styles.typeTile}>
-                      <CaseTypeGlyph id={type.id} />
-                    </span>
-                    <span className={styles.typeName}>{type.name}</span>
-                    <span className={styles.typePrice}>{taka(product.price + type.extra)}</span>
-                  </label>
-                ))}
-              </div>
-              <p className={styles.typeNote}>{caseType.note}</p>
-            </fieldset>
+            {product.caseTypes && (
+              <fieldset>
+                <legend className={styles.label}>Case type</legend>
+                <div className={styles.types}>
+                  {product.caseTypes.map((type) => (
+                    <label key={type.id} className={styles.type}>
+                      <input
+                        type="radio"
+                        name="case-type"
+                        className="srOnly"
+                        checked={type.id === caseTypeId}
+                        onChange={() => setCaseTypeId(type.id)}
+                      />
+                      <span className={styles.typeTile}>
+                        <CaseTypeGlyph id={type.id} />
+                      </span>
+                      <span className={styles.typeName}>{type.name}</span>
+                      <span className={styles.typePrice}>{taka(product.price + type.extra)}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className={styles.typeNote}>{caseType?.note}</p>
+              </fieldset>
+            )}
 
             <fieldset>
               <legend className={styles.label}>Colour</legend>

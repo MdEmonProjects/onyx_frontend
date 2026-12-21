@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { brands } from "@/lib/catalog";
+import type { Brand } from "@/lib/catalog";
 import { ChevronDownIcon } from "../Icons";
 import styles from "./DevicePicker.module.css";
 
 type Props = {
+  /** Brands and models to offer. */
+  brands: Brand[];
   brandId: string;
   deviceId: string;
   onChange: (brandId: string, deviceId: string) => void;
@@ -19,7 +21,7 @@ type Props = {
  * Device chooser: a button that opens a panel with brand pills on top and
  * a scrolling list of that brand's models. Picking a model closes it.
  */
-export function DevicePicker({ brandId, deviceId, onChange, invalid, id, errorId }: Props) {
+export function DevicePicker({ brands, brandId, deviceId, onChange, invalid, id, errorId }: Props) {
   const [open, setOpen] = useState(false);
   const [viewBrandId, setViewBrandId] = useState(brandId);
   const rootRef = useRef<HTMLDivElement>(null);

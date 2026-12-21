@@ -17,9 +17,9 @@ export function ProductCard({ product }: { product: Product }) {
       <div className={styles.media}>
         {product.isNew && <span className={styles.tag}>New</span>}
         <Link href={href} className={styles.mediaLink} tabIndex={-1} aria-hidden="true">
-          {product.image ? (
+          {finish.photos?.[0] ? (
             <Image
-              src={product.image}
+              src={finish.photos[0]}
               alt=""
               fill
               sizes="(max-width: 760px) 50vw, (max-width: 1080px) 33vw, 25vw"

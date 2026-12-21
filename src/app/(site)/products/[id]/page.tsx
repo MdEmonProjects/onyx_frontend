@@ -10,8 +10,8 @@ import { ReviewsProvider } from "@/components/product/ReviewsProvider";
 import {
   collections,
   getProduct,
+  productBrands,
   productDescription,
-  productGallery,
   productSpecs,
   products,
   relatedProducts,
@@ -28,7 +28,9 @@ export async function generateMetadata({ params }: PageProps<"/products/[id]">):
   if (!product) return {};
   return {
     title: product.name,
-    description: `${product.name}: ${product.material}. Cases for iPhone, Samsung and Google phones, delivered across Bangladesh.`,
+    description: `${product.name}: ${product.material}. For ${productBrands(product)
+      .flatMap((b) => b.devices.map((d) => d.name))
+      .join(", ")}. Delivered across Bangladesh.`,
   };
 }
 
@@ -80,7 +82,7 @@ async function ProductDetails({ params }: Pick<PageProps<"/products/[id]">, "par
 
           <ProductBuy
             product={product}
-            photos={productGallery(product)}
+            brands={productBrands(product)}
             description={productDescription(product)}
             specs={productSpecs(product)}
           />
