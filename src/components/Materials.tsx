@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { products, taka } from "@/lib/catalog";
+import { taka, type Product } from "@/lib/catalog";
 import { PlayIcon } from "./Icons";
 import styles from "./Materials.module.css";
 
@@ -12,12 +12,12 @@ import styles from "./Materials.module.css";
  * `poster` shows until the clip loads (and if it fails). `productId` picks
  * the product shown on the card at the bottom.
  */
-const reels = [
+const allReels = [
   { id: "reel-1", src: "/videos/1.mp4", poster: "/images/10001.jpeg", productId: "fldesign-case" },
   { id: "reel-2", src: "/videos/2.mp4", poster: "/images/10002.jpeg", productId: "peakzooc-zero" },
   { id: "reel-3", src: "/videos/3.mp4", poster: "/images/10003.jpeg", productId: "fldesign-case" },
   { id: "reel-4", src: "/videos/4.mp4", poster: "/images/10004.jpeg", productId: "peakzooc-zero" },
-].map((reel) => ({ ...reel, product: products.find((p) => p.id === reel.productId)! }));
+];
 
 function clock(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
@@ -44,7 +44,18 @@ const ArrowIcon = () => (
   </svg>
 );
 
-export function Materials() {
+/** Reels whose product was deleted or unpublished in /admin are left out. */
+export function Materials({ products }: { products: Product[] }) {
+  const reels = allReels.flatMap((reel) => {
+    const product = products.find((p) => p.id === reel.productId);
+    return product ? [{ ...reel, product }] : [];
+  });
+  return reels.length ? <MaterialsReels reels={reels} /> : null;
+}
+
+type Reel = (typeof allReels)[number] & { product: Product };
+
+function MaterialsReels({ reels }: { reels: Reel[] }) {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
 
@@ -98,7 +109,7 @@ export function Materials() {
       }
       return from;
     },
-    [failed],
+    [failed, reels.length],
   );
 
   const goTo = (i: number) => {

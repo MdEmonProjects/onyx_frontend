@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { collections, fromPrice, taka } from "@/lib/catalog";
+import { collections, fromPrice, taka, type Product } from "@/lib/catalog";
 import { CaseArt } from "./CaseArt";
 import styles from "./Collections.module.css";
 
-export function Collections() {
+export function Collections({ products }: { products: Product[] }) {
   return (
     <section id="collections" className={styles.section} aria-labelledby="collections-title">
       <div className="wrap">
@@ -26,7 +26,9 @@ export function Collections() {
                   </Link>
                 </h3>
                 <p className={styles.blurb}>{collection.blurb}</p>
-                <p className={styles.from}>From {taka(fromPrice(collection.id))}</p>
+                {fromPrice(products, collection.id) !== null && (
+                  <p className={styles.from}>From {taka(fromPrice(products, collection.id)!)}</p>
+                )}
               </div>
               <div className={styles.art}>
                 <CaseArt finish={collection.cover} className={styles.case} />

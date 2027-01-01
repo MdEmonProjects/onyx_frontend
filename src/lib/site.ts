@@ -45,6 +45,21 @@ export const site = {
     },
   ],
 
+  /** Delivery charge in taka. SAMPLE amounts: set what your courier really costs. */
+  delivery: {
+    DHAKA: { label: "Inside Dhaka", time: "1 to 2 days", fee: 70 },
+    OUTSIDE: { label: "Outside Dhaka", time: "3 to 5 days", fee: 130 },
+  },
+
+  /**
+   * Numbers shoppers send money to, e.g. "01XXXXXXXXX". A method shows up at
+   * checkout once its number is filled in; cash on delivery is always there.
+   */
+  payment: {
+    BKASH: "",
+    NAGAD: "",
+  } as { BKASH: string; NAGAD: string },
+
   contact: {
     // Replace with the real number, e.g. "8801XXXXXXXXX" (no plus sign).
     whatsapp: "",

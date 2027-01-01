@@ -15,8 +15,10 @@ export function pgConfig(url: string | undefined, name: string): PoolConfig {
   if (!url) throw new Error(`${name} is not set (see .env.local)`);
   const parsed = new URL(url);
   for (const key of ["sslmode", "pgbouncer", "supa", "connection_limit"]) parsed.searchParams.delete(key);
+  // A Postgres on this machine (local development) usually has no SSL.
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
   return {
     connectionString: parsed.toString(),
-    ssl: { rejectUnauthorized: false },
+    ssl: local ? false : { rejectUnauthorized: false },
   };
 }

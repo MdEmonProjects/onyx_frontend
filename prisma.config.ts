@@ -1,5 +1,5 @@
 import { config } from "dotenv";
-import { defineConfig, env } from "prisma/config";
+import { defineConfig } from "prisma/config";
 
 // Same files Next.js reads; the first file to set a variable wins.
 config({ path: [".env.local", ".env"], quiet: true });
@@ -13,6 +13,8 @@ export default defineConfig({
   datasource: {
     // Migrations need a direct (session) connection, not the transaction
     // pooler the app uses at runtime.
-    url: env("POSTGRES_URL_NON_POOLING"),
+    // Read from process.env, not Prisma's env(): env() throws when the variable
+    // is missing, which breaks `prisma generate` during npm install on Vercel.
+    url: process.env.POSTGRES_URL_NON_POOLING,
   },
 });

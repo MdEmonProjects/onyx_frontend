@@ -20,6 +20,25 @@ export function isSameOriginJson(request: Request): boolean {
   }
 }
 
+/**
+ * For uploads, which can't be JSON: a plain HTML form on another site *can*
+ * post multipart data, so here the browser must prove the request came from
+ * this site. Modern browsers send Sec-Fetch-Site; otherwise the Origin header
+ * has to be present and match.
+ */
+export function isSameOriginUpload(request: Request): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  if (site) return site === "same-origin";
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
 export function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }

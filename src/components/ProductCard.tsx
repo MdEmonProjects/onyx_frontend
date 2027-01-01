@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { taka, type Product } from "@/lib/catalog";
+import { finishSwatch, taka, type Product } from "@/lib/catalog";
 import { AddToCartButton } from "./AddToCartButton";
 import { CaseArt } from "./CaseArt";
 import styles from "./ProductCard.module.css";
@@ -29,12 +29,7 @@ export function ProductCard({ product }: { product: Product }) {
             <CaseArt finish={finish} className={styles.case} />
           )}
         </Link>
-        <AddToCartButton
-          compact
-          itemName={`${product.name} in ${finish.name}`}
-          className={styles.add}
-          line={{ productId: product.id, finishId: finish.id }}
-        />
+        <AddToCartButton product={product} finish={finish} className={styles.add} />
       </div>
 
       <div className={styles.info}>
@@ -57,12 +52,7 @@ export function ProductCard({ product }: { product: Product }) {
               />
               <span
                 className={styles.dot}
-                style={{
-                  background:
-                    option.pattern === "matte" || option.pattern === "clear"
-                      ? option.base
-                      : `linear-gradient(135deg, ${option.base} 0 40%, ${option.tone} 40% 56%, ${option.base} 56%)`,
-                }}
+                style={{ background: finishSwatch(option) }}
               />
               <span className="srOnly">{option.name}</span>
             </label>

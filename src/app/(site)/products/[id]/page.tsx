@@ -7,24 +7,23 @@ import { ProductSkeleton } from "@/components/product/ProductSkeleton";
 import { ProductReviews } from "@/components/product/ProductReviews";
 import { RelatedRail } from "@/components/product/RelatedRail";
 import { ReviewsProvider } from "@/components/product/ReviewsProvider";
-import {
-  collections,
-  getProduct,
-  productBrands,
-  productDescription,
-  productSpecs,
-  products,
-  relatedProducts,
-} from "@/lib/catalog";
+import { collections, productBrands, productDescription, productSpecs, relatedProducts } from "@/lib/catalog";
+import { getProduct, getProducts } from "@/lib/store";
 import styles from "./page.module.css";
 
-export function generateStaticParams() {
-  return products.map((product) => ({ id: product.id }));
+/**
+ * Products that exist at build time are prerendered; ones added later in
+ * /admin render on first visit. Cache Components needs at least one entry,
+ * so an empty store returns a placeholder id that simply 404s.
+ */
+export async function generateStaticParams() {
+  const products = await getProducts();
+  return products.length ? products.map((product) => ({ id: product.id })) : [{ id: "_" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/products/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const product = getProduct(id);
+  const product = await getProduct(id);
   if (!product) return {};
   return {
     title: product.name,
@@ -57,7 +56,7 @@ export default function ProductPage({ params }: PageProps<"/products/[id]">) {
 
 async function ProductDetails({ params }: Pick<PageProps<"/products/[id]">, "params">) {
   const { id } = await params;
-  const product = getProduct(id);
+  const [product, products] = await Promise.all([getProduct(id), getProducts()]);
   if (!product) notFound();
 
   const collection = collections.find((c) => c.id === product.collection);
@@ -93,7 +92,7 @@ async function ProductDetails({ params }: Pick<PageProps<"/products/[id]">, "par
 
       <section className={styles.related} aria-labelledby="related-title">
         <div className="wrap">
-          <RelatedRail products={relatedProducts(product, 8)} />
+          <RelatedRail products={relatedProducts(product, products, 8)} />
         </div>
       </section>
     </ReviewsProvider>

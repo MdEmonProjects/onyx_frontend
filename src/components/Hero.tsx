@@ -3,72 +3,25 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Banner } from "@/lib/catalog";
 import { ChevronDownIcon, PauseIcon, PlayIcon } from "./Icons";
 import styles from "./Hero.module.css";
-
-/** "dark" = black text for light photos, "light" = white text for dark photos. */
-type Tone = "dark" | "light";
-
-type Slide = {
-  id: string;
-  title: string;
-  /** Each entry is one line on desktop. */
-  lines: string[];
-  cta: string;
-  href: string;
-  image: { src: string; width: number; height: number };
-  /** object-position per layout, keeps the phone in frame when the photo is cropped. */
-  focus: { mobile: string; desktop: string };
-  /** Colour the photo fades into behind the copy on phones. */
-  backdrop: string;
-  tone: { mobile: Tone; desktop: Tone };
-};
-
-const slides: Slide[] = [
-  {
-    id: "aramid",
-    title: "Woven, not moulded",
-    lines: ["Aramid fibre cases, woven thread by thread.", "Light in the hand, strong where it counts."],
-    cta: "Shop aramid",
-    href: "/collections/aramid",
-    image: { src: "/images/10011.png", width: 2576, height: 1449 },
-    focus: { mobile: "30% center", desktop: "center top" },
-    backdrop: "#040305",
-    tone: { mobile: "light", desktop: "light" },
-  },
-  {
-    id: "everyday",
-    title: "Built for every day",
-    lines: ["Slim cases cut for iPhone 16", "through iPhone 18 Pro Max."],
-    cta: "Shop now",
-    href: "/shop",
-    image: { src: "/images/10012.png", width: 2576, height: 1449 },
-    focus: { mobile: "center", desktop: "center 72%" },
-    backdrop: "#3d2022",
-    tone: { mobile: "light", desktop: "light" },
-  },
-  {
-    id: "precision",
-    title: "Precise to the lens",
-    lines: ["Raised edges guard the camera,", "cut to fit your iPhone exactly."],
-    cta: "Order now",
-    href: "/shop",
-    image: { src: "/images/10013.png", width: 2752, height: 1536 },
-    focus: { mobile: "center", desktop: "center 40%" },
-    backdrop: "#451203",
-    tone: { mobile: "light", desktop: "light" },
-  },
-];
 
 const AUTOPLAY_MS = 5000;
 /** Must match the track transition in Hero.module.css. */
 const SLIDE_MS = 700;
 const SWIPE_PX = 50;
-const N = slides.length;
-/** Clones of the last and first slide at either end make the loop seamless. */
-const track = [slides[N - 1], ...slides, slides[0]];
+/** Home page slider. Slides are the published banners from /admin/banners. */
+export function Hero({ slides }: { slides: Banner[] }) {
+  if (slides.length === 0) return null;
+  // Remount when the set of slides changes so the position state starts fresh.
+  return <HeroSlider key={slides.map((s) => s.id).join()} slides={slides} />;
+}
 
-export function Hero() {
+function HeroSlider({ slides }: { slides: Banner[] }) {
+  const N = slides.length;
+  /** Clones of the last and first slide at either end make the loop seamless. */
+  const track = [slides[N - 1], ...slides, slides[0]];
   const [pos, setPos] = useState(1); // index into `track`
   const [animate, setAnimate] = useState(true);
   const [drag, setDrag] = useState(0);
@@ -97,7 +50,7 @@ export function Hero() {
       setAnimate(false);
       setPos(posRef.current);
     }
-  }, []);
+  }, [N]);
 
   const go = useCallback(
     (next: number) => {
@@ -109,7 +62,7 @@ export function Hero() {
       window.clearTimeout(settleTimer.current);
       settleTimer.current = window.setTimeout(settle, SLIDE_MS + 100);
     },
-    [settle],
+    [settle, N],
   );
 
   const step = useCallback((dir: 1 | -1) => go(posRef.current + dir), [go]);
@@ -307,7 +260,7 @@ export function Hero() {
 }
 
 /** One wide photo for every screen; phones show a tall crop of it. */
-function SlideImage({ slide, eager }: { slide: Slide; eager: boolean }) {
+function SlideImage({ slide, eager }: { slide: Banner; eager: boolean }) {
   return (
     <div
       className={styles.picture}

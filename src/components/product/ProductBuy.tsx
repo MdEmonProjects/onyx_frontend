@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { taka, type Brand, type Finish, type Product } from "@/lib/catalog";
+import { finishSwatch, taka, type Brand, type Product } from "@/lib/catalog";
 import { site } from "@/lib/site";
 import { CaseArt } from "../CaseArt";
 import { useCart } from "../CartProvider";
@@ -10,12 +10,6 @@ import { CheckIcon } from "../Icons";
 import { DevicePicker } from "./DevicePicker";
 import { useReviews } from "./ReviewsProvider";
 import styles from "./ProductBuy.module.css";
-
-function swatch(finish: Finish) {
-  return finish.pattern === "matte" || finish.pattern === "clear"
-    ? finish.base
-    : `linear-gradient(135deg, ${finish.base} 0 40%, ${finish.tone} 40% 56%, ${finish.base} 56%)`;
-}
 
 /**
  * Small drawing for a case-type tile. The outline gets heavier for impact
@@ -205,7 +199,7 @@ export function ProductBuy({ product, brands, description, specs }: Props) {
             {/* Names the chosen colour on its main picture. */}
             {slide === 0 && (
               <span className={styles.chip}>
-                <span className={styles.chipDot} style={{ background: swatch(finish) }} />
+                <span className={styles.chipDot} style={{ background: finishSwatch(finish) }} />
                 {finish.name}
               </span>
             )}
@@ -330,7 +324,7 @@ export function ProductBuy({ product, brands, description, specs }: Props) {
                         goTo(0);
                       }}
                     />
-                    <span className={styles.pillDot} style={{ background: swatch(option) }} />
+                    <span className={styles.pillDot} style={{ background: finishSwatch(option) }} />
                     {option.name}
                   </label>
                 ))}

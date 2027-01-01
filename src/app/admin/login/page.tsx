@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fetchMe, postJson } from "../client";
@@ -13,14 +14,19 @@ export default function AdminLoginPage() {
   const [pending, setPending] = useState(false);
 
   // Already signed in? Skip the form.
+  // A "cancelled" flag instead of AbortController: aborting in cleanup (which
+  // Strict Mode does on every dev mount) shows up as an AbortError in the
+  // Next dev overlay even when caught. A stale answer is simply ignored.
   useEffect(() => {
-    const controller = new AbortController();
-    fetchMe(controller.signal)
+    let cancelled = false;
+    fetchMe()
       .then((admin) => {
-        if (admin) router.replace("/admin");
+        if (admin && !cancelled) router.replace("/admin");
       })
       .catch(() => {});
-    return () => controller.abort();
+    return () => {
+      cancelled = true;
+    };
   }, [router]);
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -48,8 +54,11 @@ export default function AdminLoginPage() {
   return (
     <div className={styles.page}>
       <div className={styles.card}>
-        <p className={styles.eyebrow}>Onyx Q admin</p>
+        <div className={styles.mark} aria-hidden="true">
+          ✦
+        </div>
         <h1 className={styles.title}>Sign in</h1>
+        <p className={styles.subtitle}>Sign in with your Onyx Q admin account.</p>
 
         <form onSubmit={onSubmit} className={styles.form} noValidate>
           {error && (
@@ -86,11 +95,13 @@ export default function AdminLoginPage() {
           </label>
 
           <button type="submit" className={styles.button} disabled={pending}>
-            {pending ? "Signing in…" : "Sign in"}
+            {pending ? "Signing in…" : "Continue"}
           </button>
         </form>
 
-        <p className={styles.note}>Accounts are created by a super admin. There is no public sign-up.</p>
+        <Link href="/" className={styles.note}>
+          ← Back to the store
+        </Link>
       </div>
     </div>
   );

@@ -1,6 +1,10 @@
 /**
- * Store catalogue. The products are real; their PRICES are placeholders
- * (search for "TODO price"). Categories and collections are still samples.
+ * The store's fixed taxonomy (iPhone models, brands, collections) and the
+ * shapes of the content kept in the database. Products, category tiles and
+ * hero banners live in Postgres and are edited in /admin; read them on the
+ * server through src/lib/store.ts.
+ *
+ * No "server-only" import: client components use the types and helpers.
  */
 
 /* ---------- iPhone models ---------- */
@@ -34,7 +38,8 @@ export const defaultModel = models[1];
 
 /* ---------- Finishes ---------- */
 
-export type Pattern = "banded" | "weave" | "leather" | "clear" | "matte";
+export const patterns = ["banded", "weave", "leather", "clear", "matte"] as const;
+export type Pattern = (typeof patterns)[number];
 
 export type Finish = {
   id: string;
@@ -56,9 +61,17 @@ const f = (pattern: Pattern, name: string, base: string, tone: string): Finish =
   tone,
 });
 
+/** CSS background for a colour's round swatch. */
+export function finishSwatch({ pattern, base, tone }: Finish): string {
+  return pattern === "matte" || pattern === "clear"
+    ? base
+    : `linear-gradient(135deg, ${base} 0 40%, ${tone} 40% 56%, ${base} 56%)`;
+}
+
 /* ---------- Collections ---------- */
 
-export type CollectionId = "banded" | "aramid" | "leather" | "clear" | "everyday";
+export const collectionIds = ["banded", "aramid", "leather", "clear", "everyday"] as const;
+export type CollectionId = (typeof collectionIds)[number];
 
 export type Collection = {
   id: CollectionId;
@@ -103,19 +116,12 @@ export const collections: Collection[] = [
 /* ---------- Categories (home page grid) ---------- */
 
 /** Which drawing a tile shows while it has no photo. */
-export type CategoryArtKind =
-  | "cases"
-  | "straps"
-  | "magsafe"
-  | "watch"
-  | "earbuds"
-  | "gift"
-  | "travel"
-  | "tablet"
-  | "laptop";
+export const categoryArts = ["cases", "straps", "magsafe", "watch", "earbuds", "gift", "travel", "tablet", "laptop"] as const;
+export type CategoryArtKind = (typeof categoryArts)[number];
 
 /** Tile grounds, all from the site palette. */
-export type CategoryTone = "onyx" | "sard" | "honed" | "white";
+export const categoryTones = ["onyx", "sard", "honed", "white"] as const;
+export type CategoryTone = (typeof categoryTones)[number];
 
 export type Category = {
   id: string;
@@ -143,119 +149,6 @@ export type Category = {
   badge?: string;
 };
 
-/**
- * Order matters: the grid has four columns and wide tiles take two, so
- * each row should add up to four (wide + 1 + 1, or 1 + 1 + wide).
- */
-/*
- * Every tile shows a real photo. To go back to the drawn tiles, delete a
- * tile's image / imageTone / imagePosition lines: it falls back to its
- * `art` drawing automatically (CategoryArt.tsx is kept for this).
- */
-export const categories: Category[] = [
-  {
-    id: "phone-cases",
-    name: "Phone cases",
-    blurb: "Stone, aramid, leather and clear.",
-    href: "/category/phone-cases",
-    wide: true,
-    tone: "onyx",
-    art: "cases",
-    image: "/images/10009.jpeg",
-    imageTone: "light",
-    imagePosition: "65% center",
-    badge: "11.11 Sale",
-  },
-  {
-    id: "phone-straps",
-    name: "Phone straps",
-    blurb: "Clip-on, cross-body.",
-    href: "/category/phone-straps",
-    tone: "honed",
-    art: "straps",
-    image: "/images/10001.jpeg",
-    imageTone: "light",
-    imagePosition: "20% center",
-    badge: "11.11 Sale",
-  },
-  {
-    id: "magsafe",
-    name: "MagSafe",
-    blurb: "Grips, stands, wallets.",
-    href: "/category/magsafe",
-    tone: "white",
-    art: "magsafe",
-    image: "/images/10005.jpeg",
-    imageTone: "light",
-    imagePosition: "center bottom",
-    badge: "11.11 Sale",
-  },
-  {
-    id: "watch-bands",
-    name: "Watch bands",
-    blurb: "For every Apple Watch.",
-    href: "/category/watch-bands",
-    tone: "white",
-    art: "watch",
-    image: "/images/10003.jpeg",
-    imageTone: "light",
-  },
-  {
-    id: "earbuds-cases",
-    name: "AirPods cases",
-    blurb: "With a carry clip.",
-    href: "/category/earbuds-cases",
-    tone: "honed",
-    art: "earbuds",
-    image: "/images/10002.jpeg",
-    imageTone: "dark",
-  },
-  {
-    id: "gift-guide",
-    name: "Gift guide",
-    blurb: "Wrapped and delivered across Bangladesh.",
-    href: "/category/gift-guide",
-    wide: true,
-    tone: "sard",
-    art: "gift",
-    image: "/images/10006.jpeg",
-    imageTone: "dark",
-    imagePosition: "65% center",
-  },
-  {
-    id: "travel",
-    name: "Travel",
-    blurb: "Passport sleeves and cable pouches.",
-    href: "/category/travel",
-    wide: true,
-    tone: "honed",
-    art: "travel",
-    image: "/images/10007.jpeg",
-    imageTone: "light",
-    imagePosition: "65% center",
-  },
-  {
-    id: "tablet-cases",
-    name: "iPad cases",
-    blurb: "Folios with a pencil slot.",
-    href: "/category/tablet-cases",
-    tone: "white",
-    art: "tablet",
-    image: "/images/10004.jpeg",
-    imageTone: "light",
-  },
-  {
-    id: "laptop-cases",
-    name: "Laptop sleeves",
-    blurb: "For MacBook Air and Pro.",
-    href: "/category/laptop-cases",
-    tone: "onyx",
-    art: "laptop",
-    image: "/images/10010.jpeg",
-    imageTone: "dark",
-  },
-];
-
 /** Finishes used by the drawn category tiles: the store's own materials. */
 export const categoryFinishes = {
   sardonyx: f("banded", "Sardonyx", "#6B2531", "#EBDAD3"),
@@ -264,6 +157,26 @@ export const categoryFinishes = {
   clear: f("clear", "On glacier", "#A9BCC7", "#FFFFFF"),
   onyx: f("banded", "Onyx", "#353839", "#B9BDBC"),
   chalk: f("matte", "Chalk", "#E9E8E3", "#9A9E9D"),
+};
+
+/* ---------- Hero banners ---------- */
+
+/** "dark" = black text for light photos, "light" = white text for dark photos. */
+export type BannerTone = "dark" | "light";
+
+export type Banner = {
+  id: string;
+  title: string;
+  /** Each entry is one line on desktop. */
+  lines: string[];
+  cta: string;
+  href: string;
+  image: { src: string; width: number; height: number };
+  /** object-position per layout, keeps the phone in frame when the photo is cropped. */
+  focus: { mobile: string; desktop: string };
+  /** Colour the photo fades into behind the copy on phones. */
+  backdrop: string;
+  tone: { mobile: BannerTone; desktop: BannerTone };
 };
 
 /* ---------- Products ---------- */
@@ -283,7 +196,7 @@ export type Product = {
   description?: string;
   /** Specification rows. Falls back to the collection's sample rows below. */
   specs?: [string, string][];
-  /** Device ids (see `brands`) this case is made for. Leave out for all of them. */
+  /** Device ids (see `brands`) this case is made for. Leave out (or empty) for all of them. */
   devices?: string[];
   /** Builds to choose from. Leave out when the case comes in one build. */
   caseTypes?: CaseType[];
@@ -291,86 +204,10 @@ export type Product = {
   soldOut?: boolean;
 };
 
-/** A real product colour: a plain swatch plus its photos in /public/products. */
-const photographed = (name: string, base: string, photos: string[]): Finish => ({
-  ...f("matte", name, base, base),
-  photos: photos.map((file) => `/products/${file}.jpg`),
-});
-
-export const products: Product[] = [
-  {
-    id: "fldesign-case",
-    name: "FLDESIGN Case",
-    collection: "everyday",
-    material: "Frosted white, circuit-style graphics",
-    price: 1450, // TODO price: placeholder, set the real one
-    isNew: true,
-    devices: ["iphone-18-pro"],
-    description:
-      "A frosted white case with raised, circuit-style details and a bold colour ring on the back. Textured sides help with grip.",
-    specs: [
-      ["Colours", "Blue, Orange"],
-      ["Finish", "Frosted white"],
-      ["Sides", "Textured grip"],
-      ["Compatibility", "iPhone 18 Pro"],
-    ],
-    finishes: [
-      photographed("Blue", "#0A3FB0", [
-        "fldesign/blue-1",
-        "fldesign/blue-2",
-        "fldesign/blue-3",
-        "fldesign/blue-4",
-        "fldesign/blue-5",
-        "fldesign/blue-6",
-        "fldesign/blue-7",
-      ]),
-      photographed("Orange", "#EA4B2C", [
-        "fldesign/orange-1",
-        "fldesign/orange-2",
-        "fldesign/orange-3",
-        "fldesign/orange-4",
-        "fldesign/orange-5",
-        "fldesign/orange-6",
-        "fldesign/orange-7",
-      ]),
-    ],
-    gallery: ["/products/fldesign/side.jpg"],
-  },
-  {
-    id: "peakzooc-zero",
-    name: "PEAKZOOC Zero Series",
-    collection: "clear",
-    material: "Ultra-thin MagSafe case, aluminium lens frame",
-    price: 1450, // TODO price: placeholder, set the real one
-    isNew: true,
-    devices: ["iphone-18-pro-max", "iphone-18-pro", "iphone-17-pro-max", "iphone-17-pro"],
-    description:
-      "An ultra-thin MagSafe case that keeps your iPhone close to its original feel. About 27g, with built-in N54 magnets and an aluminium alloy frame around the camera.",
-    specs: [
-      ["Material", "TPU, PC and aluminium alloy"],
-      ["Weight", "About 27g"],
-      ["Frame", "About 1.1mm"],
-      ["Back", "About 1.2mm"],
-      ["Magnets", "N54"],
-      ["Finish", "PU EasyClean coating"],
-      ["Compatibility", "iPhone 17 Pro, 17 Pro Max, 18 Pro, 18 Pro Max"],
-    ],
-    finishes: [
-      photographed("White", "#D4D4D4", ["zero/white"]),
-      photographed("Black", "#2B2A2F", ["zero/black"]),
-      photographed("Cherry", "#6E4A55", ["zero/cherry", "zero/cherry-2"]),
-    ],
-    gallery: [
-      "/products/zero/less-case.jpg",
-      "/products/zero/camera-frame.jpg",
-      "/products/zero/weight.jpg",
-      "/products/zero/specs.jpg",
-    ],
-  },
-];
-
-export function fromPrice(collection: CollectionId): number {
-  return Math.min(...products.filter((p) => p.collection === collection).map((p) => p.price));
+/** Lowest price in a collection, or null when it has no products. */
+export function fromPrice(products: Product[], collection: CollectionId): number | null {
+  const prices = products.filter((p) => p.collection === collection).map((p) => p.price);
+  return prices.length ? Math.min(...prices) : null;
 }
 
 /** 2450 -> "৳2,450" */
@@ -480,20 +317,19 @@ export function productDescription(product: Product): string {
 /** Brands and models this product is made for, for the device picker. */
 export function productBrands(product: Product): Brand[] {
   const ids = product.devices;
-  if (!ids) return brands;
+  if (!ids?.length) return brands;
   return brands
     .map((b) => ({ ...b, devices: b.devices.filter((d) => ids.includes(d.id)) }))
     .filter((b) => b.devices.length > 0);
 }
 
-export function getProduct(id: string): Product | undefined {
-  return products.find((p) => p.id === id);
-}
-
 /** Same collection first, then the rest. */
-export function relatedProducts(product: Product, count = 4): Product[] {
+export function relatedProducts(product: Product, products: Product[], count = 4): Product[] {
   const others = products.filter((p) => p.id !== product.id);
   const same = others.filter((p) => p.collection === product.collection);
   const rest = others.filter((p) => p.collection !== product.collection);
   return [...same, ...rest].slice(0, count);
 }
+
+/** Every device id a product can be made for. */
+export const deviceIds = new Set(brands.flatMap((b) => b.devices.map((d) => d.id)));

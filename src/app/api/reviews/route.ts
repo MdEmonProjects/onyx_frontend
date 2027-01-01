@@ -1,41 +1,16 @@
-import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { getProduct } from "@/lib/catalog";
-import type { ProductReview } from "@/lib/productReviews";
+import { prisma } from "@/lib/db";
+import { getProductReviews } from "@/lib/store";
 
 /*
- * Product reviews, stored in data/reviews.json.
- *
- * Good enough for a single Node server (`next start`, a VPS, cPanel Node).
- * On serverless hosts (Vercel, Netlify) the file system is read-only, so
- * swap readAll / writeAll for a database before deploying there.
+ * Product reviews. GET returns a product's approved reviews (cached until an
+ * admin changes one); POST stores a new review as PENDING, and it appears on
+ * the product page once an admin approves it in /admin/reviews.
  */
-
-const FILE = path.join(process.cwd(), "data", "reviews.json");
-
-async function readAll(): Promise<ProductReview[]> {
-  try {
-    return JSON.parse(await readFile(FILE, "utf8")) as ProductReview[];
-  } catch {
-    return [];
-  }
-}
-
-async function writeAll(reviews: ProductReview[]) {
-  await mkdir(path.dirname(FILE), { recursive: true });
-  await writeFile(FILE, JSON.stringify(reviews, null, 2), "utf8");
-}
 
 export async function GET(request: Request) {
   const productId = new URL(request.url).searchParams.get("product");
   if (!productId) return Response.json({ error: "Missing product" }, { status: 400 });
-
-  const reviews = (await readAll())
-    .filter((r) => r.productId === productId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-
-  return Response.json({ reviews });
+  return Response.json({ reviews: await getProductReviews(productId.slice(0, 80)) });
 }
 
 const clean = (value: unknown, max: number) =>
@@ -56,27 +31,16 @@ export async function POST(request: Request) {
   const text = clean(body.text, 2000);
   const device = clean(body.device, 80);
 
-  if (!getProduct(productId)) return Response.json({ error: "Unknown product" }, { status: 400 });
+  const product = productId
+    ? await prisma.product.findFirst({ where: { id: productId, published: true }, select: { id: true } })
+    : null;
+  if (!product) return Response.json({ error: "Unknown product" }, { status: 400 });
   if (!Number.isInteger(rating) || rating < 1 || rating > 5)
     return Response.json({ error: "Pick a rating from 1 to 5 stars." }, { status: 400 });
   if (name.length < 2) return Response.json({ error: "Please add your name." }, { status: 400 });
   if (text.length < 10)
     return Response.json({ error: "Please write at least a sentence (10 characters)." }, { status: 400 });
 
-  const review: ProductReview = {
-    id: randomUUID(),
-    productId,
-    rating,
-    name,
-    title,
-    text,
-    device,
-    createdAt: new Date().toISOString(),
-  };
-
-  const all = await readAll();
-  all.push(review);
-  await writeAll(all);
-
-  return Response.json({ review }, { status: 201 });
+  await prisma.review.create({ data: { productId, rating, name, title, text, device } });
+  return Response.json({ ok: true, pending: true }, { status: 201 });
 }

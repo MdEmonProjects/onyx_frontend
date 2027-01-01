@@ -51,3 +51,217 @@ model Session {
 
   @@index([userId])
 }
+
+/* ---------- Store content, edited in /admin ---------- */
+
+/// A case for sale. `id` is the URL slug: /products/<id>.
+model Product {
+  id          String   @id
+  name        String
+  /// A collection id from src/lib/catalog.ts (banded, aramid, leather, clear, everyday).
+  collection  String
+  material    String
+  /// Price in taka.
+  price       Int
+  isNew       Boolean  @default(false)
+  soldOut     Boolean  @default(false)
+  /// Hidden from the store while false.
+  published   Boolean  @default(true)
+  /// Falls back to the collection's text when empty.
+  description String?
+  /// [label, value][]; falls back to the collection's rows when null.
+  specs       Json?
+  /// Device ids (see `brands` in catalog.ts). Empty = made for every device.
+  devices     String[]
+  /// Photos shared by every colour, shown after the colour's own photos.
+  gallery     String[]
+  /// { id, name, note, extra }[] builds to choose from, or null for one build.
+  caseTypes   Json?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  finishes   Finish[]
+  reviews    Review[]
+  orderItems OrderItem[]
+
+  @@index([published, sortOrder])
+}
+
+/// A colour of a product.
+model Finish {
+  id        String   @id @default(cuid())
+  productId String
+  /// Stable id the cart stores, e.g. "matte-blue". Unique within a product.
+  key       String
+  name      String
+  /// banded | weave | leather | clear | matte
+  pattern   String
+  /// Main colour, #RRGGBB.
+  base      String
+  /// Second colour (bands, weave thread, stitching), #RRGGBB.
+  tone      String
+  /// The first photo is the product card photo.
+  photos    String[]
+  sortOrder Int      @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([productId, key])
+}
+
+/// A tile in the home page "Shop by category" grid.
+model Category {
+  id            String   @id
+  name          String
+  blurb         String
+  href          String
+  /// Wide tiles span two columns; each row of the grid should add up to four.
+  wide          Boolean  @default(false)
+  /// onyx | sard | honed | white
+  tone          String
+  /// Drawing shown while there is no photo (see CategoryArt.tsx).
+  art           String
+  image         String?
+  /// "light" photos get dark text; "dark" photos get light text over a shadow.
+  imageTone     String?
+  /// CSS object-position, e.g. "65% center".
+  imagePosition String?
+  badge         String?
+  published     Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+/// A slide in the home page hero.
+model Banner {
+  id           String   @id @default(cuid())
+  title        String
+  /// One entry per line on desktop.
+  lines        String[]
+  cta          String
+  href         String
+  image        String
+  imageWidth   Int
+  imageHeight  Int
+  /// CSS object-position per layout, keeps the subject in frame when cropped.
+  focusMobile  String   @default("center")
+  focusDesktop String   @default("center")
+  /// Colour the photo fades into behind the copy on phones.
+  backdrop     String   @default("#242628")
+  /// "light" = white text (dark photo), "dark" = black text (light photo).
+  toneMobile   String   @default("light")
+  toneDesktop  String   @default("light")
+  published    Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+/// A review a customer left on a product page. Shown once an admin approves it.
+model Review {
+  id        String       @id @default(uuid())
+  productId String
+  rating    Int
+  name      String
+  title     String       @default("")
+  text      String
+  /// Phone the case was bought for, if the reviewer said.
+  device    String       @default("")
+  status    ReviewStatus @default(PENDING)
+  /// Featured reviews appear in the home page "Trusted by thousands" row.
+  featured  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([productId, status])
+  @@index([status, createdAt])
+}
+
+/* ---------- Orders ---------- */
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  COD
+  BKASH
+  NAGAD
+}
+
+enum DeliveryZone {
+  DHAKA
+  OUTSIDE
+}
+
+/// An order placed at checkout. There are no customer accounts: the random
+/// `id` is the shopper's private link (/order/<id>), `number` is what people
+/// say on the phone (shown as OQ-1001).
+model Order {
+  id            String        @id @default(uuid())
+  number        Int           @unique @default(autoincrement())
+  /// Made by the browser per checkout, so a double tap or retry can't order twice.
+  checkoutKey   String        @unique
+  status        OrderStatus   @default(PENDING)
+  customerName  String
+  /// 01XXXXXXXXX
+  phone         String
+  zone          DeliveryZone
+  district      String
+  area          String
+  address       String
+  /// What the shopper wrote at checkout.
+  note          String        @default("")
+  paymentMethod PaymentMethod
+  /// Transaction id for bKash / Nagad.
+  paymentRef    String        @default("")
+  paid          Boolean       @default(false)
+  /// Taka, worked out on the server when the order was placed.
+  subtotal      Int
+  deliveryFee   Int
+  total         Int
+  /// Only staff see this.
+  adminNote     String        @default("")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  items OrderItem[]
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([phone, createdAt])
+}
+
+/// One line of an order. Names and prices are copied, so later edits to the
+/// product (or deleting it) don't change old orders.
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String
+  productId   String?
+  productName String
+  finishName  String
+  deviceName  String
+  caseType    String  @default("")
+  image       String?
+  unitPrice   Int
+  qty         Int
+  sortOrder   Int     @default(0)
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+
+  @@index([orderId])
+}

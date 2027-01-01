@@ -1,22 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useCart, type CartLine } from "./CartProvider";
+import { productBrands, type Finish, type Product } from "@/lib/catalog";
+import { useCart } from "./CartProvider";
 import { CheckIcon } from "./Icons";
+import { OptionsDialog } from "./OptionsDialog";
 
 type Props = {
-  line: Omit<CartLine, "qty">;
+  product: Product;
+  /** Colour picked on the card; the dialog starts from it. */
+  finish: Finish;
   className?: string;
-  /** Short label for tight spots such as product cards. */
-  compact?: boolean;
-  /** Read by screen readers so each button says what it adds. */
-  itemName?: string;
 };
 
-/** Adds one case to the cart and confirms it on the button itself. */
-export function AddToCartButton({ line, className, compact, itemName }: Props) {
+/**
+ * The product card's add button. It asks for the phone model and any other
+ * option in a dialog first, and adds straight away only when there is
+ * nothing to choose.
+ */
+export function AddToCartButton({ product, finish, className }: Props) {
   const { add } = useCart();
+  const [choosing, setChoosing] = useState(false);
   const [added, setAdded] = useState(false);
+
+  const devices = productBrands(product).flatMap((b) => b.devices);
+  const hasChoice = devices.length !== 1 || product.finishes.length > 1 || (product.caseTypes?.length ?? 0) > 1;
 
   useEffect(() => {
     if (!added) return;
@@ -24,27 +32,56 @@ export function AddToCartButton({ line, className, compact, itemName }: Props) {
     return () => clearTimeout(timer);
   }, [added]);
 
+  const itemName = `${product.name} in ${finish.name}`;
+
   return (
-    <button
-      type="button"
-      className={className}
-      aria-label={itemName ? `Add ${itemName} to cart` : undefined}
-      onClick={() => {
-        add(line);
-        setAdded(true);
-      }}
-    >
-      {added ? (
-        <>
-          <CheckIcon />
-          Added
-        </>
-      ) : (
-        <>{compact ? "Add" : "Add to cart"}</>
-      )}
+    <>
+      <button
+        type="button"
+        className={className}
+        aria-label={product.soldOut ? `${itemName} is sold out` : `Add ${itemName} to cart`}
+        aria-haspopup={hasChoice ? "dialog" : undefined}
+        disabled={product.soldOut}
+        onClick={() => {
+          if (hasChoice) {
+            setChoosing(true);
+            return;
+          }
+          add({
+            productId: product.id,
+            finishId: finish.id,
+            modelId: devices[0].id,
+            caseTypeId: product.caseTypes?.[0]?.id,
+          });
+          setAdded(true);
+        }}
+      >
+        {added ? (
+          <>
+            <CheckIcon />
+            Added
+          </>
+        ) : product.soldOut ? (
+          "Sold out"
+        ) : (
+          "Add"
+        )}
+      </button>
       <span className="srOnly" role="status">
         {added ? "Added to cart" : ""}
       </span>
-    </button>
+
+      {choosing && (
+        <OptionsDialog
+          product={product}
+          initialFinish={finish}
+          onClose={() => setChoosing(false)}
+          onAdd={(line) => {
+            add(line);
+            setAdded(true);
+          }}
+        />
+      )}
+    </>
   );
 }

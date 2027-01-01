@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ProductReview } from "@/lib/productReviews";
 
 type Reviews = {
@@ -10,7 +10,6 @@ type Reviews = {
   average: number;
   /** Count per star, index 0 = 1 star ... index 4 = 5 stars. */
   histogram: number[];
-  addReview: (review: ProductReview) => void;
 };
 
 const ReviewsContext = createContext<Reviews | null>(null);
@@ -47,10 +46,6 @@ export function ReviewsProvider({ productId, children }: { productId: string; ch
     };
   }, [productId]);
 
-  const addReview = useCallback((review: ProductReview) => {
-    setReviews((current) => [review, ...current]);
-  }, []);
-
   const value = useMemo<Reviews>(() => {
     const histogram = [0, 0, 0, 0, 0];
     let total = 0;
@@ -64,9 +59,8 @@ export function ReviewsProvider({ productId, children }: { productId: string; ch
       error,
       average: reviews.length ? total / reviews.length : 0,
       histogram,
-      addReview,
     };
-  }, [reviews, loading, error, addReview]);
+  }, [reviews, loading, error]);
 
   return <ReviewsContext.Provider value={value}>{children}</ReviewsContext.Provider>;
 }

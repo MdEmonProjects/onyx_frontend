@@ -71,6 +71,11 @@
   background: var(--onyx);
 }
 
+.add:disabled {
+  background: var(--ink-soft);
+  cursor: not-allowed;
+}
+
 /* ---------- Details ---------- */
 
 .info {

@@ -3,8 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
-import { products } from "@/lib/catalog";
-import { reviews } from "@/lib/reviews";
+import type { FeaturedReview } from "@/lib/store";
 import { ChevronLeftIcon, ChevronRightIcon } from "./Icons";
 import styles from "./Reviews.module.css";
 
@@ -23,7 +22,11 @@ const Star = () => (
   </svg>
 );
 
-export function Reviews() {
+/** Card grounds, used in turn. */
+const tones = ["onyx", "tan", "honed", "rose", "glacier"] as const;
+
+/** Reviews an admin marked as featured. The section hides itself until there is one. */
+export function Reviews({ reviews }: { reviews: FeaturedReview[] }) {
   const trackRef = useRef<HTMLUListElement>(null);
 
   const scroll = (dir: 1 | -1) => {
@@ -33,6 +36,8 @@ export function Reviews() {
     const step = card ? card.getBoundingClientRect().width + 20 : track.clientWidth * 0.8;
     track.scrollBy({ left: dir * step, behavior: "smooth" });
   };
+
+  if (reviews.length === 0) return null;
 
   return (
     <section className={styles.section} aria-labelledby="reviews-title">
@@ -53,10 +58,9 @@ export function Reviews() {
       </div>
 
       <ul ref={trackRef} className={styles.track}>
-        {reviews.map((review) => {
-          const product = products.find((p) => p.id === review.productId);
+        {reviews.map((review, index) => {
           return (
-            <li key={review.id} className={styles.card} data-tone={review.tone}>
+            <li key={review.id} className={styles.card} data-tone={tones[index % tones.length]}>
               <p className={styles.stars} aria-label={`${review.rating} out of 5 stars`}>
                 {Array.from({ length: review.rating }, (_, i) => (
                   <Star key={i} />
@@ -65,17 +69,15 @@ export function Reviews() {
 
               <blockquote className={styles.quote}>&ldquo;{review.quote}&rdquo;</blockquote>
 
-              {product && (
-                <Link href={`/products/${product.id}`} className={styles.product}>
-                  <span className={styles.thumb}>
-                    <Image src={review.thumb} alt="" fill sizes="48px" />
-                  </span>
-                  <span className={styles.productText}>
-                    <span className={styles.productName}>{product.name}</span>
-                    <span className={styles.finish}>{review.finish}</span>
-                  </span>
-                </Link>
-              )}
+              <Link href={`/products/${review.productId}`} className={styles.product}>
+                <span className={styles.thumb}>
+                  {review.thumb && <Image src={review.thumb} alt="" fill sizes="48px" />}
+                </span>
+                <span className={styles.productText}>
+                  <span className={styles.productName}>{review.productName}</span>
+                  {review.device && <span className={styles.finish}>{review.device}</span>}
+                </span>
+              </Link>
 
               <footer className={styles.author}>
                 <span className={styles.avatar} aria-hidden="true">
@@ -83,7 +85,7 @@ export function Reviews() {
                 </span>
                 <span>
                   <span className={styles.name}>{review.name}</span>
-                  <span className={styles.verified}>Verified buyer</span>
+                  <span className={styles.verified}>Customer review</span>
                 </span>
               </footer>
             </li>

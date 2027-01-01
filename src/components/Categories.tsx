@@ -1,10 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { categories } from "@/lib/catalog";
+import type { Category } from "@/lib/catalog";
 import { CategoryArt } from "./CategoryArt";
 import styles from "./Categories.module.css";
 
-export function Categories() {
+export function Categories({ categories }: { categories: Category[] }) {
+  if (categories.length === 0) return null;
   return (
     <section id="categories" className={styles.section} aria-labelledby="categories-title">
       <div className="wrap">

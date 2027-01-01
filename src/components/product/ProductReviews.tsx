@@ -70,7 +70,7 @@ export function ProductReviews({ productId, productName }: { productId: string; 
           <div className={styles.main}>
             {thanks && (
               <p className={styles.thanks} role="status">
-                Thanks! Your review is posted.
+                Thanks! Your review will appear here once we&apos;ve checked it.
               </p>
             )}
 
@@ -146,7 +146,6 @@ function ReviewForm({
   productName: string;
   onDone: () => void;
 }) {
-  const { addReview } = useReviews();
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [sending, setSending] = useState(false);
@@ -180,7 +179,6 @@ function ReviewForm({
         setMessage(data.error ?? "Something went wrong. Please try again.");
         return;
       }
-      addReview(data.review);
       onDone();
     } catch {
       setMessage("Could not send your review. Check your connection and try again.");

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Separate project kept here for reference.
+    "techdoctor_frontend/**",
   ]),
 ]);
 
