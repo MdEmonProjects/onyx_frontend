@@ -11,13 +11,14 @@ import styles from "./OptionsDialog.module.css";
 type Props = {
   product: Product;
   initialFinish: Finish;
+  initialModelId?: string;
   onAdd: (line: Omit<CartLine, "qty">) => void;
   /** Called once the dialog has closed, whichever way that happened. */
   onClose: () => void;
 };
 
 /** Asks for the phone model, build and colour before a case goes in the cart. */
-export function OptionsDialog({ product, initialFinish, onAdd, onClose }: Props) {
+export function OptionsDialog({ product, initialFinish, initialModelId, onAdd, onClose }: Props) {
   const id = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const modelsRef = useRef<HTMLDivElement>(null);
@@ -26,8 +27,10 @@ export function OptionsDialog({ product, initialFinish, onAdd, onClose }: Props)
   const onlyDevice = brands.length === 1 && brands[0].devices.length === 1 ? brands[0].devices[0].id : "";
 
   const [finish, setFinish] = useState(initialFinish);
-  const [brandId, setBrandId] = useState(brands[0]?.id);
-  const [deviceId, setDeviceId] = useState(onlyDevice);
+  const [brandId, setBrandId] = useState(
+    () => (brands.find((b) => b.devices.some((d) => d.id === initialModelId)) ?? brands[0])?.id,
+  );
+  const [deviceId, setDeviceId] = useState(initialModelId ?? onlyDevice);
   const [caseTypeId, setCaseTypeId] = useState(product.caseTypes?.[0]?.id);
   const [missing, setMissing] = useState(false);
 

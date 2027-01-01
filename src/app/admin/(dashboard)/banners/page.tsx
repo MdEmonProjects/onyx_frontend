@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { Icon } from "../_ui/icons";
-import { Empty, Loading, OrderButtons, PageHead, Thumb, styles, useLoad, useReorder } from "../_ui/ui";
+import { DragHandle, Empty, Loading, PageHead, Thumb, styles, useLoad, useReorder, useRowDrag } from "../_ui/ui";
 
 type Row = { id: string; title: string; cta: string; href: string; image: string; published: boolean };
 
 export default function BannersPage() {
   const { data, error, setData } = useLoad<{ banners: Row[] }>("/api/admin/banners");
-  const { reorder, error: orderError } = useReorder<Row>("banners");
+  const { reorder, moveTo, error: orderError } = useReorder<Row>("banners");
   const banners = data?.banners;
+  const drag = useRowDrag((from, to) => {
+    if (banners) moveTo(banners, from, to, (next) => setData({ banners: next }));
+  });
 
   return (
     <>
@@ -52,13 +55,14 @@ export default function BannersPage() {
             </thead>
             <tbody>
               {banners.map((b, i) => (
-                <tr key={b.id}>
+                <tr key={b.id} {...drag.row(i, banners.length)}>
                   <td>
-                    <OrderButtons
-                      name={b.title}
-                      first={i === 0}
-                      last={i === banners.length - 1}
-                      onMove={(dir) => reorder(banners, i, dir, (next) => setData({ banners: next }))}
+                    <DragHandle
+                      {...drag.handle(i)}
+                      keys={{
+                        label: `${b.title}, position ${i + 1} of ${banners.length}`,
+                        onMove: (dir) => reorder(banners, i, dir, (next) => setData({ banners: next })),
+                      }}
                     />
                   </td>
                   <td>

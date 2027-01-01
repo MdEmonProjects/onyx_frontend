@@ -56,10 +56,17 @@ export async function api<T = { ok: true }>(
   }
 }
 
-/** Uploads one photo to Vercel Blob through /api/admin/upload; resolves to its URL. */
-export async function uploadImage(file: File, folder: "products" | "categories" | "banners"): Promise<ApiResult<{ url: string }>> {
+export type UploadedPhoto = { url: string; width: number; height: number };
+
+/** Uploads one photo through /api/admin/upload, which saves it as WebP. */
+export async function uploadImage(
+  file: File,
+  folder: "products" | "categories" | "banners",
+): Promise<ApiResult<UploadedPhoto>> {
+  const photo = await fitUpload(file).catch(() => null);
+  if (!photo) return { ok: false, status: 0, error: `${file.name} isn't a photo the browser can read.` };
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", photo, file.name);
   form.append("folder", folder);
   try {
     const res = await fetch("/api/admin/upload", { method: "POST", body: form });
@@ -71,19 +78,28 @@ export async function uploadImage(file: File, folder: "products" | "categories" 
   }
 }
 
-/** Width and height of an image file, read in the browser before uploading. */
-export function imageSize(file: File): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new window.Image();
-    img.onload = () => {
-      resolve({ width: img.naturalWidth, height: img.naturalHeight });
-      URL.revokeObjectURL(url);
-    };
-    img.onerror = () => {
-      reject(new Error("Not an image"));
-      URL.revokeObjectURL(url);
-    };
-    img.src = url;
-  });
+/** What the server takes in one upload (see /api/admin/upload). */
+const MAX_UPLOAD = 4 * 1024 * 1024;
+
+/**
+ * Gets a photo ready to send: one over the upload limit is made smaller here,
+ * in the browser. Rejects when the browser can't read the file as a photo.
+ */
+async function fitUpload(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    if (file.size <= MAX_UPLOAD) return file;
+    const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const encode = (type: string) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.92));
+    // Safari can't write WebP and hands back a PNG, which may still be too big.
+    const webp = await encode("image/webp");
+    const small = webp && webp.size <= MAX_UPLOAD ? webp : await encode("image/jpeg");
+    return small ?? file;
+  } finally {
+    bitmap.close();
+  }
 }

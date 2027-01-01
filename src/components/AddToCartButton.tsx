@@ -10,6 +10,8 @@ type Props = {
   product: Product;
   /** Colour picked on the card; the dialog starts from it. */
   finish: Finish;
+  /** Phone to start from, when the shopper already said which one. */
+  modelId?: string;
   className?: string;
 };
 
@@ -18,7 +20,7 @@ type Props = {
  * option in a dialog first, and adds straight away only when there is
  * nothing to choose.
  */
-export function AddToCartButton({ product, finish, className }: Props) {
+export function AddToCartButton({ product, finish, modelId, className }: Props) {
   const { add } = useCart();
   const [choosing, setChoosing] = useState(false);
   const [added, setAdded] = useState(false);
@@ -75,6 +77,7 @@ export function AddToCartButton({ product, finish, className }: Props) {
         <OptionsDialog
           product={product}
           initialFinish={finish}
+          initialModelId={modelId}
           onClose={() => setChoosing(false)}
           onAdd={(line) => {
             add(line);

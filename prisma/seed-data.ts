@@ -88,7 +88,7 @@ export const seedBanners = [
     title: "Woven, not moulded",
     lines: ["Aramid fibre cases, woven thread by thread.", "Light in the hand, strong where it counts."],
     cta: "Shop aramid",
-    href: "/collections/aramid",
+    href: "/shop?collection=aramid",
     image: "/images/10011.png",
     imageWidth: 2576,
     imageHeight: 1449,

@@ -29,7 +29,7 @@ export function Footer() {
               <ul className={styles.links}>
                 {models.slice(0, 6).map((model) => (
                   <li key={model.id}>
-                    <Link href={`/shop/${model.id}`}>{model.name}</Link>
+                    <Link href={`/shop?model=${model.id}`}>{model.name}</Link>
                   </li>
                 ))}
                 <li>

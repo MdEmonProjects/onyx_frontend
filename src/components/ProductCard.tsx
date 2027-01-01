@@ -8,7 +8,13 @@ import { AddToCartButton } from "./AddToCartButton";
 import { CaseArt } from "./CaseArt";
 import styles from "./ProductCard.module.css";
 
-export function ProductCard({ product }: { product: Product }) {
+type Props = {
+  product: Product;
+  /** The phone the shopper is browsing for, chosen for them when they add the case. */
+  modelId?: string;
+};
+
+export function ProductCard({ product, modelId }: Props) {
   const [finish, setFinish] = useState(product.finishes[0]);
   const href = `/products/${product.id}`;
 
@@ -29,7 +35,7 @@ export function ProductCard({ product }: { product: Product }) {
             <CaseArt finish={finish} className={styles.case} />
           )}
         </Link>
-        <AddToCartButton product={product} finish={finish} className={styles.add} />
+        <AddToCartButton product={product} finish={finish} modelId={modelId} className={styles.add} />
       </div>
 
       <div className={styles.info}>

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { api, imageSize, uploadImage } from "../../client";
+import { api, uploadImage } from "../../client";
 import styles from "../dashboard.module.css";
 import { Icon, type IconName } from "./icons";
 
@@ -246,27 +246,23 @@ export function PhotoList({
   }, [photos]);
 
   const upload = async (files: FileList | File[]) => {
-    const room = max - latest.current.length;
+    // A single photo is replaced, so there is always room for one.
+    const room = max === 1 ? 1 : max - latest.current.length;
     const list = Array.from(files).slice(0, Math.max(room, 0));
     if (list.length === 0) return;
     setError("");
     setBusy((n) => n + list.length);
     for (const file of list) {
-      const size = await imageSize(file).catch(() => null);
-      const res = size ? await uploadImage(file, folder) : null;
+      const res = await uploadImage(file, folder);
       setBusy((n) => n - 1);
-      if (!size) {
-        setError(`${file.name} isn't a photo the browser can read.`);
-        continue;
-      }
-      if (!res?.ok) {
-        setError(res?.error ?? "Upload failed.");
+      if (!res.ok) {
+        setError(res.error);
         continue;
       }
       const next = max === 1 ? [res.data.url] : [...latest.current, res.data.url];
       latest.current = next;
       onChange(next);
-      onUploaded?.(res.data.url, size);
+      onUploaded?.(res.data.url, res.data);
     }
   };
 
@@ -326,7 +322,7 @@ export function PhotoList({
             <input
               id={inputId}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
+              accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
               multiple={max > 1}
               className="srOnly"
               onChange={(e) => {
@@ -480,11 +476,42 @@ export function useRowDrag(onDrop: (from: number, to: number) => void) {
   };
 }
 
-/** The dotted grip a row is dragged by. Keyboard users have the up/down buttons next to it. */
-export function DragHandle(props: { onPointerDown: (e: React.PointerEvent<HTMLElement>) => void }) {
+type DragHandleProps = {
+  onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
+  /**
+   * For lists without up/down buttons: makes the grip a button that moves the
+   * row with the arrow keys. `label` names the row and its position.
+   */
+  keys?: { label: string; onMove: (dir: -1 | 1) => void };
+};
+
+/** The dotted grip a row is dragged by. */
+export function DragHandle({ onPointerDown, keys }: DragHandleProps) {
+  const icon = <Icon name="grip" size={18} />;
+  if (!keys) {
+    return (
+      <span className={styles.grip} title="Drag to reorder" aria-hidden="true" onPointerDown={onPointerDown}>
+        {icon}
+      </span>
+    );
+  }
   return (
-    <span className={styles.grip} title="Drag to reorder" aria-hidden="true" {...props}>
-      <Icon name="grip" size={18} />
-    </span>
+    <button
+      type="button"
+      className={styles.grip}
+      title="Drag to reorder"
+      aria-label={`Move ${keys.label}. Use the up and down arrow keys.`}
+      onPointerDown={onPointerDown}
+      onKeyDown={(e) => {
+        if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+        e.preventDefault();
+        const grip = e.currentTarget;
+        keys.onMove(e.key === "ArrowUp" ? -1 : 1);
+        // The row has moved in the page, which can drop the focus.
+        requestAnimationFrame(() => grip.focus());
+      }}
+    >
+      {icon}
+    </button>
   );
 }
